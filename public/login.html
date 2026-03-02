@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ავტორიზაცია - Deka Room</title>
+    <link rel="icon" type="image/x-icon" href="tab_icon.jpg">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="login-screen">
+        <div class="login-card">
+            <h2 style="text-align: center; color: #4f7cff; margin-bottom: 30px;">ავტორიზაცია</h2>
+            <div id="errMsg">არასწორი მონაცემები</div>
+            <div id="loginForm">
+                <input type="email" id="email" placeholder="ელ-ფოსტა" required style="width:100%; margin-bottom:20px; box-sizing:border-box;">
+                <input type="password" id="pass" placeholder="პაროლი" required style="width:100%; margin-bottom:20px; box-sizing:border-box;">
+                <button id="loginBtn" type="button" style="width:100%; background:#4f7cff; cursor:pointer;">შესვლა</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+
+        const emailInput = document.getElementById('email');
+        const passInput = document.getElementById('pass');
+        const loginBtn = document.getElementById('loginBtn');
+        const errMsg = document.getElementById('errMsg');
+
+        async function doLogin() {
+            loginBtn.disabled = true;
+            loginBtn.textContent = '...';
+            errMsg.style.display = 'none';
+            try {
+                const res = await fetch('/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email: emailInput.value, password: passInput.value })
+                });
+                if (res.ok) {
+                    window.location.href = '/';
+                } else {
+                    errMsg.style.display = 'block';
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'შესვლა';
+                }
+            } catch(e) {
+                errMsg.textContent = 'კავშირის შეცდომა';
+                errMsg.style.display = 'block';
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'შესვლა';
+            }
+        }
+
+        loginBtn.addEventListener('click', doLogin);
+        passInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') doLogin(); });
+        emailInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') passInput.focus(); });
+    </script>
+</body>
+</html>

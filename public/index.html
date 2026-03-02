@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Deka Room</title>
+    <link rel="icon" type="image/x-icon" href="tab_icon.jpg">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+    <div class="topbar-left">
+        <div class="date-toggle" id="dateToggle"></div>
+        <div class="user-profile-trigger" id="profileTrigger">
+            <img src="https://ui-avatars.com/api/?background=4f7cff&color=fff&name=User" id="topNavPfp" class="nav-pfp" alt="avatar">
+            <span id="topNavName" class="topNavName">მომხმარებელი</span>
+        </div>
+    </div>
+    
+    <div class="calendar" id="calendar"></div>
+    
+    <div class="topbar-right">
+        <span id="dailyTotal" class="daily-total" style="display:none;">ჯამი: 0₾</span>
+        <button id="themeBtn" class="nav-btn theme-toggle">🌙</button>
+        <button id="adminScheduleBtn" class="nav-btn admin-btn" style="display:none;">განრიგი</button>
+        <button id="adminParamsBtn" class="nav-btn admin-btn" style="display:none;">პარამეტრები</button>
+        <button class="nav-btn logout-btn" onclick="location.href='/logout'">გასვლა</button>
+    </div>
+</header>
+
+<main class="container">
+    <div class="table-wrapper">
+        <table class="schedule">
+            <thead id="scheduleHead">
+                <tr>
+                    <th class="time-col">დრო</th>
+                </tr>
+            </thead>
+            <tbody id="scheduleBody"></tbody>
+        </table>
+    </div>
+</main>
+
+<!-- Popup overlay -->
+<div class="popup" id="popup">
+    <!-- Profile info -->
+    <div class="popup-box sub-window" id="profileInfoWindow" style="max-width: 320px; text-align: center;">
+        <div class="popup-close" onclick="closePopup()">✕</div>
+        <img src="" id="largePfp" style="width: 100px; height: 100px; border-radius: 50%; margin: 0 auto 15px auto; border: 3px solid #4f7cff;" alt="avatar">
+        <h3 id="infoFullName" style="margin: 0 0 5px 0;"></h3>
+        <p id="infoEmail" style="font-size: 14px; color: #888; margin: 0 0 20px 0;"></p>
+        <div style="text-align: left; background: var(--input); padding: 15px; border-radius: 12px; font-size: 13px;">
+            <div style="margin-bottom: 5px;"><strong>სტატუსი:</strong> <span id="infoRole"></span></div>
+            <div><strong>წვდომა:</strong> <span id="infoAccess"></span></div>
+        </div>
+    </div>
+
+    <!-- Settings / admin -->
+    <div class="popup-box sub-window" id="settingsWindow" style="max-width: 600px;">
+        <div class="sub-header">
+            <button class="back-btn" onclick="closePopup()">&#8592;</button>
+            <h3>პარამეტრები</h3>
+        </div>
+        <div class="settings-table-wrap">
+            <table class="settings-table">
+                <thead>
+                    <tr style="color: #888; border-bottom: 1px solid var(--border);">
+                        <th style="text-align: left; padding: 10px;">თანამშრომელი</th>
+                        <th style="text-align: center; font-size:10px;">ძველი ფასების შეცვლა</th>
+                        <th style="text-align: center; font-size:10px;">ტელეფონების ნომრების ნახვა</th>
+                        <th style="text-align: center; font-size:10px;">ჩაწერების ისტორია</th>
+                        <th style="text-align: center; font-size:10px;">ჯამების ნახვა</th>
+                        <th style="text-align: center; font-size:10px;">წაშლა</th>
+                    </tr>
+                </thead>
+                <tbody id="usersSettingsTable"></tbody>
+            </table>
+        </div>
+        <button id="createUserBtn" style="background:#27ae60; margin-top:10px; width:100%; height:40px; border-radius:8px; color:white; border:none; font-weight:bold; font-size:13px;">+ ახალი თანამშრომელი</button>
+    </div>
+
+    <!-- Create user -->
+    <div class="popup-box sub-window" id="createUserWindow" style="max-width:380px;">
+        <div class="sub-header">
+            <button class="back-btn" onclick="closeSubWindow('createUserWindow')">&#8592;</button>
+            <h3>ახალი თანამშრომელი</h3>
+        </div>
+        <div class="create-form">
+            <div class="avatar-upload">
+                <img src="https://ui-avatars.com/api/?size=80&background=e2e8f0&color=888&name=?" id="avatarPreview" class="avatar-preview" alt="avatar">
+                <label class="avatar-upload-btn" for="avatarInput">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    ფოტოს ატვირთვა
+                </label>
+                <input type="file" id="avatarInput" accept="image/*" style="display:none;">
+            </div>
+            <div class="form-group"><span class="form-label">სახელი</span><input type="text" id="newDoctorFirstName" placeholder="მაგ: ნინო"></div>
+            <div class="form-group"><span class="form-label">გვარი</span><input type="text" id="newDoctorLastName" placeholder="მაგ: ბერიძე"></div>
+            <div class="form-group"><span class="form-label">ელ-ფოსტა</span><input type="email" id="newDoctorEmail" placeholder="მაგ: nino@gmail.com"></div>
+            <div class="form-group"><span class="form-label">პაროლი</span><input type="password" id="newDoctorPassword" placeholder="მინიმუმ 4 სიმბოლო"></div>
+            <div class="form-group">
+                <span class="form-label">როლი</span>
+                <select id="newDoctorRole">
+                    <option value="staff">თანამშრომელი</option>
+                    <option value="manager">მენეჯერი</option>
+                </select>
+            </div>
+        </div>
+        <div class="btn-row">
+            <button id="confirmCreateUser" class="btn-success">შექმნა</button>
+            <button class="cancel-btn" onclick="closeSubWindow('createUserWindow')">გაუქმება</button>
+        </div>
+    </div>
+
+    <!-- Main appointment box -->
+    <div class="popup-box" id="mainAppointmentBox">
+        <div class="popup-close" id="popupClose">✕</div>
+        <h3 id="popupTitle">ჩაწერა</h3>
+        <div class="menu-label">მომხმარებელი:</div>
+        <div class="menu-item" id="openClientsBtn"><span id="displayClientName">აირჩიეთ მომხმარებელი</span><span>▼</span></div>
+        <div class="menu-label">ზონები:</div>
+        <div class="menu-item" id="openZonesBtn"><span id="displayZonesText">აირჩიეთ ზონები</span><span>▼</span></div>
+        <div class="input-row">
+            <div class="input-group" style="flex: 1;"><label>წუთი:</label><input type="number" id="manualDuration"></div>
+            <div class="input-group" style="flex: 1;"><label>ფასი:</label><input type="number" id="manualPrice"></div>
+        </div>
+        <div class="check-row">
+            <input type="checkbox" id="discountCheck" class="check-orange">
+            <label for="discountCheck" style="color: #e67e22;">ფასდაკლება</label>
+            <div id="discountInputWrap" style="display:none; position:relative; flex:1;">
+                <input type="number" id="discountPercent" min="1" max="100" placeholder="0" style="padding-right: 30px;">
+                <span style="position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#888; font-weight:bold; font-size:14px;">%</span>
+            </div>
+        </div>
+        <div class="input-group"><label>კომენტარი:</label><textarea id="appointmentComment"></textarea></div>
+        <div id="statusCheckboxes" style="display:none; background: var(--input); padding: 14px; border-radius: 12px; border:1px solid var(--border);">
+            <div style="font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 800; margin-bottom: 10px;">სტატუსი</div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:13px;">
+                    <input type="checkbox" id="statusModis" class="check-purple" onchange="handleStatusCheck('modis')">
+                    <span style="color:#9b59b6; font-weight:bold;">მოდის</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:13px;">
+                    <input type="checkbox" id="statusDasazustebelia" class="check-yellow" onchange="handleStatusCheck('dasazustebelia')">
+                    <span style="color:#f1c40f; font-weight:bold;">დასაზუსტებელია</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:13px;">
+                    <input type="checkbox" id="statusDasrulebuli" class="check-green" onchange="handleStatusCheck('dasrulebuli')">
+                    <span style="color:#27ae60; font-weight:bold;">დასრულებულია</span>
+                </label>
+            </div>
+        </div>
+        <div class="check-row">
+            <input type="checkbox" id="sendSmsCheck">
+            <label for="sendSmsCheck" style="color: #4f7cff;">შეტყობინების გაგზავნა</label>
+        </div>
+        <button id="saveBtn">შენახვა</button>
+        <button id="deleteBtn">გაუქმება</button>
+        <button id="hardDeleteBtn" style="display:none; background: #ff4d4d; margin-top: 5px;">სრულიად წაშლა</button>
+    </div>
+
+    <!-- Cancel reason -->
+    <div class="popup-box sub-window" id="cancelReasonWindow">
+        <h3>ვიზიტის გაუქმება</h3>
+        <div class="input-group"><label>გაუქმების მიზეზი (სურვილისამებრ):</label><textarea id="cancelReasonInput"></textarea></div>
+        <div class="check-row" style="margin-top:10px;">
+            <input type="checkbox" id="sendCancelSmsCheck" class="check-red">
+            <label for="sendCancelSmsCheck" style="color: #ff4d4d;">შეტყობინების გაგზავნა</label>
+        </div>
+        <div class="btn-row" style="margin-top:15px;">
+            <button id="confirmCancelBtn" style="background:#ff4d4d; flex:1;">გაუქმება</button>
+            <button class="cancel-btn" onclick="closeSubWindow('cancelReasonWindow')" style="flex:1;">უკან</button>
+        </div>
+    </div>
+
+    <!-- Hard delete confirm -->
+    <div class="popup-box sub-window" id="hardDeleteConfirmWindow">
+        <h3>დარწმუნებული ხართ?</h3>
+        <p style="font-size: 14px; opacity: 0.8;">ეს ქმედება წაშლის ჩანაწერს სამუდამოდ მონაცემთა ბაზიდან.</p>
+        <div class="btn-row" style="margin-top:10px;">
+            <button id="confirmHardDeleteBtn" style="background:#ff4d4d; flex:1;">წაშლა</button>
+            <button class="cancel-btn" onclick="closeSubWindow('hardDeleteConfirmWindow')" style="flex:1;">გაუქმება</button>
+        </div>
+    </div>
+
+    <!-- Client list -->
+    <div class="popup-box sub-window" id="clientListWindow">
+        <div class="sub-header">
+            <button class="back-btn" onclick="closeSubWindow('clientListWindow')">←</button>
+            <input type="text" id="clientSearch" placeholder="ძებნა...">
+            <button class="add-circle-btn" id="addNewClientBtn">+</button>
+        </div>
+        <div id="clientList" class="list-container"></div>
+    </div>
+
+    <!-- Add client -->
+    <div class="popup-box sub-window" id="addClientWindow" style="max-width:380px;">
+        <div class="sub-header">
+            <button class="back-btn" onclick="closeSubWindow('addClientWindow')">&#8592;</button>
+            <h3>ახალი მომხმარებელი</h3>
+        </div>
+        <div class="create-form">
+            <div class="form-group"><span class="form-label">სახელი</span><input type="text" id="newFirstName" placeholder="მაგ: ნინო"></div>
+            <div class="form-group"><span class="form-label">გვარი</span><input type="text" id="newLastName" placeholder="მაგ: ბერიძე"></div>
+            <div class="form-group"><span class="form-label">ტელეფონი</span><input type="tel" id="newPhone" placeholder="მაგ: 555123456"></div>
+        </div>
+        <div class="btn-row">
+            <button id="confirmAddClient" class="btn-primary">დამატება</button>
+            <button class="cancel-btn" onclick="closeSubWindow('addClientWindow')">გაუქმება</button>
+        </div>
+    </div>
+
+    <!-- Zone picker -->
+    <div class="popup-box sub-window" id="zoneWindow" style="max-width:520px;">
+        <div class="sub-header" style="margin-bottom:10px;">
+            <button class="back-btn" onclick="closeSubWindow('zoneWindow')">&#8592;</button>
+            <h3>ზონების არჩევა</h3>
+        </div>
+        <div class="zone-scroll">
+            <div class="zone-column"><div class="zone-title">ბიჭის</div><div class="parts" id="boyZones"></div></div>
+            <div class="zone-column"><div class="zone-title">გოგო</div><div class="parts" id="girlZones"></div></div>
+            <div class="zone-column"><div class="zone-title">ბიჭის პაკეტები</div><div class="parts" id="boyPackages"></div></div>
+            <div class="zone-column"><div class="zone-title">გოგოს პაკეტები</div><div class="parts" id="girlPackages"></div></div>
+        </div>
+        <button id="confirmZonesBtn" style="background:#4f7cff; margin-top:15px; width:100%; height:40px; border-radius:8px; color:white; border:none; font-weight:bold;">არჩევა</button>
+    </div>
+
+    <!-- History -->
+    <div class="popup-box sub-window" id="historyWindow" style="max-width:500px;">
+        <div class="sub-header">
+            <button class="back-btn" onclick="closeSubWindow('historyWindow')">&#8592;</button>
+            <h3 id="historyTitle">ისტორია</h3>
+        </div>
+        <div id="historyList" class="list-container" style="max-height:400px;"></div>
+    </div>
+
+    <!-- Schedule config -->
+    <div class="popup-box sub-window" id="scheduleWindow" style="max-width:600px;">
+        <div class="sub-header">
+            <button class="back-btn" onclick="closePopup()">&#8592;</button>
+            <h3>განრიგი</h3>
+        </div>
+        <div id="scheduleConfigBody" class="schedule-config-body"></div>
+        <button id="saveScheduleBtn" class="btn-primary" style="margin-top:12px; width:100%;">შენახვა</button>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
